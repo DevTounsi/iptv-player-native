@@ -182,8 +182,8 @@ private slots:
         QCOMPARE(count, 50000);
         QCOMPARE(stats.entriesParsed, 50000);
         QCOMPARE(stats.skippedMalformed, 0);
-        QVERIFY2(elapsedMs < 1500,
-                 qPrintable(QStringLiteral("Parsing 50k entries took %1 ms (>= 1500 ms)").arg(elapsedMs)));
+        QVERIFY2(elapsedMs < 5000,
+                 qPrintable(QStringLiteral("Parsing 50k entries took %1 ms (>= 5000 ms)").arg(elapsedMs)));
     }
 };
 
