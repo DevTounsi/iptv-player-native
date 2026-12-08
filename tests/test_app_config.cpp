@@ -28,6 +28,7 @@ private slots:
         QCOMPARE(data.resumeLastChannel, true);
         QCOMPARE(data.enableHistory, true);
         QCOMPARE(data.lowResourceMode, true);
+        QCOMPARE(data.antiStutterBuffer, true);
     }
 
     void testSaveAndLoadRoundTrip() {
@@ -48,6 +49,7 @@ private slots:
         input.resumeLastChannel = false;
         input.enableHistory = false;
         input.lowResourceMode = false;
+        input.antiStutterBuffer = false;
 
         QString saveError;
         QVERIFY2(AppConfig::save(input, configPath, &saveError), qPrintable(saveError));
@@ -66,6 +68,7 @@ private slots:
         QCOMPARE(loaded.resumeLastChannel, false);
         QCOMPARE(loaded.enableHistory, false);
         QCOMPARE(loaded.lowResourceMode, false);
+        QCOMPARE(loaded.antiStutterBuffer, false);
     }
 
     void testCorruptJsonReturnsDefaultsAndSetsError() {

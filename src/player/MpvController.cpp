@@ -107,6 +107,13 @@ bool MpvController::initialize(const MpvOptions& options, QString* errorOut) {
         }
     }
 
+    if (options_.antiStutterBuffer && !options_.headlessNullOutput) {
+        ok = ok && setMpvOption(mpv_, "cache-secs", "10", errorOut);
+        ok = ok && setMpvOption(mpv_, "cache-pause", "yes", errorOut);
+        ok = ok && setMpvOption(mpv_, "cache-pause-initial", "yes", errorOut);
+        ok = ok && setMpvOption(mpv_, "cache-pause-wait", "2", errorOut);
+    }
+
     if (options_.headlessNullOutput) {
         ok = ok && setMpvOption(mpv_, "vo", "null", errorOut);
         ok = ok && setMpvOption(mpv_, "ao", "null", errorOut);

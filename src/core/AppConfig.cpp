@@ -129,6 +129,11 @@ AppConfigData AppConfig::load(const QString& path, QString* errorOut) {
         data.lowResourceMode =
             obj.value(QStringLiteral("lowResourceMode")).toBool(defaults.lowResourceMode);
     }
+    if (obj.contains(QStringLiteral("antiStutterBuffer")) &&
+        obj.value(QStringLiteral("antiStutterBuffer")).isBool()) {
+        data.antiStutterBuffer =
+            obj.value(QStringLiteral("antiStutterBuffer")).toBool(defaults.antiStutterBuffer);
+    }
 
     return data;
 }
@@ -160,6 +165,7 @@ bool AppConfig::save(const AppConfigData& data, const QString& path, QString* er
     obj.insert(QStringLiteral("resumeLastChannel"), data.resumeLastChannel);
     obj.insert(QStringLiteral("enableHistory"), data.enableHistory);
     obj.insert(QStringLiteral("lowResourceMode"), data.lowResourceMode);
+    obj.insert(QStringLiteral("antiStutterBuffer"), data.antiStutterBuffer);
 
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {

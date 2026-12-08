@@ -40,6 +40,7 @@ struct MpvOptions {
     int networkCacheMb = 16;
     bool headlessNullOutput = false;
     bool lowResourceMode = true;
+    bool antiStutterBuffer = true;
     int maxReconnectAttempts = 3;
     int reconnectDelayMs = 1500;
 };

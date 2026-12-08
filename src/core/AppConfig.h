@@ -16,6 +16,7 @@ struct AppConfigData {
     bool resumeLastChannel = true;
     bool enableHistory = true;
     bool lowResourceMode = true;
+    bool antiStutterBuffer = true;
 };
 
 /**

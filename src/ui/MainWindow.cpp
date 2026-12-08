@@ -114,6 +114,7 @@ MainWindow::MainWindow(bool smokeTestMode, QWidget* parent)
     opts.networkCacheMb = config_.networkCacheMb;
     opts.headlessNullOutput = smokeTestMode_;
     opts.lowResourceMode = config_.lowResourceMode;
+    opts.antiStutterBuffer = config_.antiStutterBuffer;
 
     QString mpvErr;
     if (mpv_.initialize(opts, &mpvErr)) {
@@ -730,6 +731,10 @@ void MainWindow::onOpenSettingsDialog() {
         new QCheckBox(QStringLiteral("Mode PC léger (fluidité sport / faible CPU)"), &dlg);
     lowResourceCheck->setChecked(config_.lowResourceMode);
 
+    auto* antiStutterCheck =
+        new QCheckBox(QStringLiteral("Tampon anti-saccades (direct IPTV, +2s de tampon)"), &dlg);
+    antiStutterCheck->setChecked(config_.antiStutterBuffer);
+
     auto* resumeCheck =
         new QCheckBox(QStringLiteral("Reprendre la dernière chaîne au démarrage"), &dlg);
     resumeCheck->setChecked(config_.resumeLastChannel);
@@ -747,6 +752,7 @@ void MainWindow::onOpenSettingsDialog() {
     form->addRow(QStringLiteral("Cache réseau :"), cacheSpin);
     layout->addLayout(form);
     layout->addWidget(lowResourceCheck);
+    layout->addWidget(antiStutterCheck);
     layout->addWidget(resumeCheck);
     layout->addWidget(historyCheck);
     layout->addWidget(downloadCheck);
@@ -764,6 +770,7 @@ void MainWindow::onOpenSettingsDialog() {
     const QString prevUa = config_.userAgent;
     const int prevCache = config_.networkCacheMb;
     const bool prevLowRes = config_.lowResourceMode;
+    const bool prevAntiStutter = config_.antiStutterBuffer;
 
     config_.m3uUrl = urlEdit->text().trimmed();
     config_.hwdec = hwdecCombo->currentText().trimmed().isEmpty()
@@ -774,6 +781,7 @@ void MainWindow::onOpenSettingsDialog() {
         : uaCombo->currentText().trimmed();
     config_.networkCacheMb = cacheSpin->value();
     config_.lowResourceMode = lowResourceCheck->isChecked();
+    config_.antiStutterBuffer = antiStutterCheck->isChecked();
     config_.resumeLastChannel = resumeCheck->isChecked();
     config_.enableHistory = historyCheck->isChecked();
 
@@ -791,7 +799,8 @@ void MainWindow::onOpenSettingsDialog() {
     }
 
     if ((config_.hwdec != prevHwdec || config_.userAgent != prevUa ||
-         config_.networkCacheMb != prevCache || config_.lowResourceMode != prevLowRes) &&
+         config_.networkCacheMb != prevCache || config_.lowResourceMode != prevLowRes ||
+         config_.antiStutterBuffer != prevAntiStutter) &&
         !smokeTestMode_) {
         videoWidget_->detachController();
         mpv_.shutdown();
@@ -800,6 +809,7 @@ void MainWindow::onOpenSettingsDialog() {
         opts.userAgent = config_.userAgent;
         opts.networkCacheMb = config_.networkCacheMb;
         opts.lowResourceMode = config_.lowResourceMode;
+        opts.antiStutterBuffer = config_.antiStutterBuffer;
         if (mpv_.initialize(opts)) {
             videoWidget_->attachController(&mpv_);
             mpv_.setVolume(config_.volume);
@@ -961,14 +971,22 @@ void MainWindow::onOpenExternalMpv() {
     const ChannelRecord rec = *activeChannel_;
     mpv_.stop();
 
-    const QStringList args = {
+    QStringList args = {
         QStringLiteral("--hwdec=auto"),
         QStringLiteral("--framedrop=vo"),
         QStringLiteral("--force-window=immediate"),
+        QStringLiteral("--cache=yes"),
+        QStringLiteral("--demuxer-max-bytes=%1MiB").arg(config_.networkCacheMb),
         QStringLiteral("--user-agent=%1").arg(config_.userAgent),
         QStringLiteral("--title=%1").arg(rec.entry.name),
-        rec.entry.url,
     };
+    if (config_.antiStutterBuffer) {
+        args << QStringLiteral("--cache-secs=10")
+             << QStringLiteral("--cache-pause=yes")
+             << QStringLiteral("--cache-pause-initial=yes")
+             << QStringLiteral("--cache-pause-wait=2");
+    }
+    args << rec.entry.url;
     if (!QProcess::startDetached(QStringLiteral("mpv"), args)) {
         statusLabel_->setText(
             QStringLiteral("Lecteur mpv introuvable (installez-le avec: sudo apt install mpv)"));
