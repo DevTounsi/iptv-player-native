@@ -23,7 +23,8 @@ PlaylistDownloader::~PlaylistDownloader() {
 
 void PlaylistDownloader::downloadToFile(const QUrl& url,
                                         const QString& destPath,
-                                        int timeoutMs) {
+                                        int timeoutMs,
+                                        const QString& userAgent) {
     if (isRunning()) {
         cleanupTransfer();
     }
@@ -60,10 +61,13 @@ void PlaylistDownloader::downloadToFile(const QUrl& url,
         return;
     }
 
+    const QString effectiveUa = userAgent.trimmed().isEmpty()
+        ? QStringLiteral("VLC/3.0.20 LibVLC/3.0.20")
+        : userAgent.trimmed();
     QNetworkRequest request(url);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
-    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("player_iptv/0.1"));
+    request.setHeader(QNetworkRequest::UserAgentHeader, effectiveUa);
 
     reply_ = networkManager_->get(request);
     connect(reply_, &QNetworkReply::readyRead, this, &PlaylistDownloader::onReadyRead);

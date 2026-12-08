@@ -69,6 +69,10 @@ bool MpvController::initialize(const MpvOptions& options, QString* errorOut) {
     const QString hwdec =
         options_.hwdec.isEmpty() ? QStringLiteral("auto-safe") : options_.hwdec;
     const QByteArray hwdecUtf8 = hwdec.toUtf8();
+    const QString userAgent = options_.userAgent.trimmed().isEmpty()
+        ? QStringLiteral("VLC/3.0.20 LibVLC/3.0.20")
+        : options_.userAgent.trimmed();
+    const QByteArray uaUtf8 = userAgent.toUtf8();
     const QByteArray maxBytesUtf8 =
         QStringLiteral("%1MiB").arg(options_.networkCacheMb).toUtf8();
     const QByteArray maxBackBytesUtf8 =
@@ -85,7 +89,7 @@ bool MpvController::initialize(const MpvOptions& options, QString* errorOut) {
     ok = ok && setMpvOption(mpv_, "demuxer-max-bytes", maxBytesUtf8.constData(), errorOut);
     ok = ok && setMpvOption(mpv_, "demuxer-max-back-bytes", maxBackBytesUtf8.constData(), errorOut);
     ok = ok && setMpvOption(mpv_, "network-timeout", "15", errorOut);
-    ok = ok && setMpvOption(mpv_, "user-agent", "player_iptv/0.1", errorOut);
+    ok = ok && setMpvOption(mpv_, "user-agent", uaUtf8.constData(), errorOut);
 
     if (options_.headlessNullOutput) {
         ok = ok && setMpvOption(mpv_, "vo", "null", errorOut);

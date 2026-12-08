@@ -108,6 +108,7 @@ MainWindow::MainWindow(bool smokeTestMode, QWidget* parent)
 
     MpvOptions opts;
     opts.hwdec = config_.hwdec;
+    opts.userAgent = config_.userAgent;
     opts.networkCacheMb = config_.networkCacheMb;
     opts.headlessNullOutput = smokeTestMode_;
 
@@ -632,7 +633,7 @@ void MainWindow::onToggleCurrentFavorite() {
 void MainWindow::onOpenSettingsDialog() {
     QDialog dlg(this);
     dlg.setWindowTitle(QStringLiteral("Configuration IPTV"));
-    dlg.resize(520, 190);
+    dlg.resize(540, 230);
 
     auto* layout = new QVBoxLayout(&dlg);
     auto* form = new QFormLayout();
@@ -649,6 +650,14 @@ void MainWindow::onOpenSettingsDialog() {
                           QStringLiteral("no")});
     hwdecCombo->setCurrentText(config_.hwdec);
 
+    auto* uaCombo = new QComboBox(&dlg);
+    uaCombo->setEditable(true);
+    uaCombo->addItems({QStringLiteral("VLC/3.0.20 LibVLC/3.0.20"),
+                       QStringLiteral("IPTVSmartersPlayer"),
+                       QStringLiteral("Mozilla/5.0"),
+                       QStringLiteral("mpv/0.38")});
+    uaCombo->setCurrentText(config_.userAgent);
+
     auto* cacheSpin = new QSpinBox(&dlg);
     cacheSpin->setRange(4, 64);
     cacheSpin->setSuffix(QStringLiteral(" Mo"));
@@ -663,6 +672,7 @@ void MainWindow::onOpenSettingsDialog() {
 
     form->addRow(QStringLiteral("URL M3U :"), urlEdit);
     form->addRow(QStringLiteral("Décodage matériel :"), hwdecCombo);
+    form->addRow(QStringLiteral("User-Agent :"), uaCombo);
     form->addRow(QStringLiteral("Cache réseau :"), cacheSpin);
     layout->addLayout(form);
     layout->addWidget(resumeCheck);
@@ -678,12 +688,16 @@ void MainWindow::onOpenSettingsDialog() {
     }
 
     const QString prevHwdec = config_.hwdec;
+    const QString prevUa = config_.userAgent;
     const int prevCache = config_.networkCacheMb;
 
     config_.m3uUrl = urlEdit->text().trimmed();
     config_.hwdec = hwdecCombo->currentText().trimmed().isEmpty()
         ? QStringLiteral("auto-safe")
         : hwdecCombo->currentText().trimmed();
+    config_.userAgent = uaCombo->currentText().trimmed().isEmpty()
+        ? QStringLiteral("VLC/3.0.20 LibVLC/3.0.20")
+        : uaCombo->currentText().trimmed();
     config_.networkCacheMb = cacheSpin->value();
     config_.resumeLastChannel = resumeCheck->isChecked();
 
@@ -693,11 +707,14 @@ void MainWindow::onOpenSettingsDialog() {
         return;
     }
 
-    if ((config_.hwdec != prevHwdec || config_.networkCacheMb != prevCache) && !smokeTestMode_) {
+    if ((config_.hwdec != prevHwdec || config_.userAgent != prevUa ||
+         config_.networkCacheMb != prevCache) &&
+        !smokeTestMode_) {
         videoWidget_->detachController();
         mpv_.shutdown();
         MpvOptions opts;
         opts.hwdec = config_.hwdec;
+        opts.userAgent = config_.userAgent;
         opts.networkCacheMb = config_.networkCacheMb;
         if (mpv_.initialize(opts)) {
             videoWidget_->attachController(&mpv_);
@@ -728,7 +745,7 @@ void MainWindow::onRefreshPlaylist() {
     downloadProgressBar_->setVisible(true);
     refreshBtn_->setEnabled(false);
 
-    downloader_.downloadToFile(QUrl(config_.m3uUrl), destPath, 30000);
+    downloader_.downloadToFile(QUrl(config_.m3uUrl), destPath, 30000, config_.userAgent);
 }
 
 void MainWindow::onDownloadFinished(const QString& savedPath) {

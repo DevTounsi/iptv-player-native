@@ -92,6 +92,13 @@ AppConfigData AppConfig::load(const QString& path, QString* errorOut) {
             data.hwdec = hwdec;
         }
     }
+    if (obj.contains(QStringLiteral("userAgent")) &&
+        obj.value(QStringLiteral("userAgent")).isString()) {
+        const QString ua = obj.value(QStringLiteral("userAgent")).toString().trimmed();
+        if (!ua.isEmpty()) {
+            data.userAgent = ua;
+        }
+    }
     if (obj.contains(QStringLiteral("volume")) && obj.value(QStringLiteral("volume")).isDouble()) {
         data.volume = clampVolume(obj.value(QStringLiteral("volume")).toInt(defaults.volume));
     }
@@ -133,6 +140,9 @@ bool AppConfig::save(const AppConfigData& data, const QString& path, QString* er
     QJsonObject obj;
     obj.insert(QStringLiteral("m3uUrl"), data.m3uUrl);
     obj.insert(QStringLiteral("hwdec"), data.hwdec);
+    obj.insert(QStringLiteral("userAgent"),
+               data.userAgent.trimmed().isEmpty() ? QStringLiteral("VLC/3.0.20 LibVLC/3.0.20")
+                                                  : data.userAgent.trimmed());
     obj.insert(QStringLiteral("volume"), clampVolume(data.volume));
     obj.insert(QStringLiteral("muted"), data.muted);
     obj.insert(QStringLiteral("lastChannelUrl"), data.lastChannelUrl);

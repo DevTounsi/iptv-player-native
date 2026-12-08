@@ -23,10 +23,11 @@ private slots:
             "#EXTINF:-1 group-title=\"FR\",Channel 2\nhttp://example.invalid/2.ts\n";
         const QByteArray fullBody = part1 + part2;
 
+        QByteArray capturedRequest;
         connect(&server, &QTcpServer::newConnection, &server, [&]() {
             QTcpSocket* client = server.nextPendingConnection();
-            connect(client, &QTcpSocket::readyRead, client, [client, part1, part2, fullBody]() {
-                client->readAll();
+            connect(client, &QTcpSocket::readyRead, client, [client, &capturedRequest, part1, part2, fullBody]() {
+                capturedRequest.append(client->readAll());
                 const QByteArray headers =
                     "HTTP/1.1 200 OK\r\n"
                     "Content-Type: audio/x-mpegurl\r\n"
@@ -63,6 +64,7 @@ private slots:
         QVERIFY(progressSpy.count() >= 1);
         QVERIFY(!downloader.isRunning());
         QCOMPARE(finishedSpy.takeFirst().at(0).toString(), destPath);
+        QVERIFY(capturedRequest.contains("User-Agent: VLC/3.0.20 LibVLC/3.0.20"));
 
         QFile file(destPath);
         QVERIFY(file.open(QIODevice::ReadOnly));

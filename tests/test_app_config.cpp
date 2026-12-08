@@ -20,6 +20,7 @@ private slots:
         QVERIFY(error.isEmpty());
         QVERIFY(data.m3uUrl.isEmpty());
         QCOMPARE(data.hwdec, QStringLiteral("auto-safe"));
+        QCOMPARE(data.userAgent, QStringLiteral("VLC/3.0.20 LibVLC/3.0.20"));
         QCOMPARE(data.volume, 80);
         QCOMPARE(data.muted, false);
         QVERIFY(data.lastChannelUrl.isEmpty());
@@ -37,6 +38,7 @@ private slots:
         AppConfigData input;
         input.m3uUrl = QStringLiteral("http://example.invalid/get.php?username=demo&password=secret");
         input.hwdec = QStringLiteral("vaapi");
+        input.userAgent = QStringLiteral("IPTVSmartersPlayer");
         input.volume = 65;
         input.muted = true;
         input.lastChannelUrl = QStringLiteral("http://example.invalid/live/1.ts");
@@ -52,6 +54,7 @@ private slots:
         QVERIFY2(loadError.isEmpty(), qPrintable(loadError));
         QCOMPARE(loaded.m3uUrl, input.m3uUrl);
         QCOMPARE(loaded.hwdec, input.hwdec);
+        QCOMPARE(loaded.userAgent, input.userAgent);
         QCOMPARE(loaded.volume, input.volume);
         QCOMPARE(loaded.muted, input.muted);
         QCOMPARE(loaded.lastChannelUrl, input.lastChannelUrl);

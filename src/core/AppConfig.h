@@ -8,6 +8,7 @@
 struct AppConfigData {
     QString m3uUrl;
     QString hwdec = QStringLiteral("auto-safe");
+    QString userAgent = QStringLiteral("VLC/3.0.20 LibVLC/3.0.20");
     int volume = 80;
     bool muted = false;
     QString lastChannelUrl;

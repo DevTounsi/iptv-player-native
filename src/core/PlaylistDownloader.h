@@ -21,7 +21,10 @@ public:
     explicit PlaylistDownloader(QObject* parent = nullptr);
     ~PlaylistDownloader() override;
 
-    void downloadToFile(const QUrl& url, const QString& destPath, int timeoutMs = 30000);
+    void downloadToFile(const QUrl& url,
+                        const QString& destPath,
+                        int timeoutMs = 30000,
+                        const QString& userAgent = QStringLiteral("VLC/3.0.20 LibVLC/3.0.20"));
     void cancel();
     bool isRunning() const;
 

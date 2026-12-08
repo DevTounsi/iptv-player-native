@@ -36,6 +36,7 @@ struct TrackInfo {
  */
 struct MpvOptions {
     QString hwdec = QStringLiteral("auto-safe");
+    QString userAgent = QStringLiteral("VLC/3.0.20 LibVLC/3.0.20");
     int networkCacheMb = 16;
     bool headlessNullOutput = false;
     int maxReconnectAttempts = 3;
