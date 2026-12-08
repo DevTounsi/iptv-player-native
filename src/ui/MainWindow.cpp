@@ -1034,18 +1034,39 @@ void MainWindow::updateFavoriteButton(bool isFavorite) {
 
 void MainWindow::updateTimeDisplay(double posSec, double durSec) {
     const bool showSeek = durSec > 1.0;
-    positionLabel_->setVisible(showSeek);
-    seekSlider_->setVisible(showSeek);
     if (!showSeek) {
+        if (positionLabel_->isVisible()) {
+            positionLabel_->setVisible(false);
+            seekSlider_->setVisible(false);
+        }
+        lastDisplayedPosSec_ = -1;
+        lastDisplayedDurSec_ = -1;
         return;
     }
+
+    if (!positionLabel_->isVisible()) {
+        positionLabel_->setVisible(true);
+        seekSlider_->setVisible(true);
+    }
+
+    const int posInt = std::max(0, static_cast<int>(std::floor(posSec)));
+    const int durInt = std::max(1, static_cast<int>(std::floor(durSec)));
+    if (posInt == lastDisplayedPosSec_ && durInt == lastDisplayedDurSec_) {
+        return;
+    }
+
+    const bool durChanged = (durInt != lastDisplayedDurSec_);
+    lastDisplayedPosSec_ = posInt;
+    lastDisplayedDurSec_ = durInt;
 
     positionLabel_->setText(QStringLiteral("%1 / %2")
                                 .arg(formatDurationSeconds(posSec), formatDurationSeconds(durSec)));
     if (!seekSlider_->isSliderDown() && !updatingSeekSlider_) {
         updatingSeekSlider_ = true;
-        seekSlider_->setRange(0, static_cast<int>(std::floor(durSec)));
-        seekSlider_->setValue(static_cast<int>(std::floor(posSec)));
+        if (durChanged) {
+            seekSlider_->setRange(0, durInt);
+        }
+        seekSlider_->setValue(posInt);
         updatingSeekSlider_ = false;
     }
 }

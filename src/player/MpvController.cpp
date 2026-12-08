@@ -95,7 +95,9 @@ bool MpvController::initialize(const MpvOptions& options, QString* errorOut) {
         ok = ok && setMpvOption(mpv_, "framedrop", "decoder+vo", errorOut);
         ok = ok && setMpvOption(mpv_, "vd-lavc-fast", "yes", errorOut);
         ok = ok && setMpvOption(mpv_, "vd-lavc-skiploopfilter", "nonref", errorOut);
+        ok = ok && setMpvOption(mpv_, "vd-lavc-framedrop", "nonref", errorOut);
         ok = ok && setMpvOption(mpv_, "vd-lavc-threads", "0", errorOut);
+        ok = ok && setMpvOption(mpv_, "deinterlace", "no", errorOut);
         if (!options_.headlessNullOutput) {
             ok = ok && setMpvOption(mpv_, "scale", "bilinear", errorOut);
             ok = ok && setMpvOption(mpv_, "cscale", "bilinear", errorOut);

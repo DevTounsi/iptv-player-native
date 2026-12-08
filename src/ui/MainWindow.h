@@ -128,4 +128,6 @@ private:
     std::optional<ChannelRecord> activeChannel_;
     bool updatingSeekSlider_ = false;
     bool updatingTrackCombos_ = false;
+    int lastDisplayedPosSec_ = -1;
+    int lastDisplayedDurSec_ = -1;
 };
