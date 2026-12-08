@@ -247,7 +247,19 @@ private slots:
                                  QStringLiteral("FR"),
                                  10,
                                  &err));
-        QCOMPARE(db.listHistory(10, &err).size(), std::size_t(1));
+        QVERIFY(db.recordHistory(QStringLiteral("http://example.invalid/live/f3.ts"),
+                                 QStringLiteral("France 3"),
+                                 QStringLiteral("FR"),
+                                 10,
+                                 &err));
+        QCOMPARE(db.listHistory(10, &err).size(), std::size_t(2));
+
+        QVERIFY(db.removeFromHistory(QStringLiteral("http://example.invalid/live/f2.ts"), &err));
+        QVERIFY2(err.isEmpty(), qPrintable(err));
+        const auto afterRemove = db.listHistory(10, &err);
+        QCOMPARE(afterRemove.size(), std::size_t(1));
+        QCOMPARE(afterRemove[0].entry.url, QStringLiteral("http://example.invalid/live/f3.ts"));
+
         QVERIFY(db.clearHistory(&err));
         QVERIFY2(err.isEmpty(), qPrintable(err));
         QVERIFY(db.listHistory(10, &err).empty());

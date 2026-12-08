@@ -119,6 +119,11 @@ AppConfigData AppConfig::load(const QString& path, QString* errorOut) {
         data.resumeLastChannel =
             obj.value(QStringLiteral("resumeLastChannel")).toBool(defaults.resumeLastChannel);
     }
+    if (obj.contains(QStringLiteral("enableHistory")) &&
+        obj.value(QStringLiteral("enableHistory")).isBool()) {
+        data.enableHistory =
+            obj.value(QStringLiteral("enableHistory")).toBool(defaults.enableHistory);
+    }
 
     return data;
 }
@@ -148,6 +153,7 @@ bool AppConfig::save(const AppConfigData& data, const QString& path, QString* er
     obj.insert(QStringLiteral("lastChannelUrl"), data.lastChannelUrl);
     obj.insert(QStringLiteral("networkCacheMb"), clampCacheMb(data.networkCacheMb));
     obj.insert(QStringLiteral("resumeLastChannel"), data.resumeLastChannel);
+    obj.insert(QStringLiteral("enableHistory"), data.enableHistory);
 
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {

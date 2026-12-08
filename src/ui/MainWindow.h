@@ -50,6 +50,8 @@ private slots:
     void onChannelActivated(const QModelIndex& index);
     void onChannelContextMenu(const QPoint& pos);
     void onToggleCurrentFavorite();
+    void onToggleSelectedFavorite();
+    void onClearHistory();
     void onOpenSettingsDialog();
     void onRefreshPlaylist();
     void onDownloadFinished(const QString& savedPath);
@@ -67,6 +69,9 @@ private:
     void reloadGroups();
     void playRecord(const ChannelRecord& record);
     void zapRelative(int delta);
+    void toggleFavoriteForRecord(const ChannelRecord& record);
+    std::optional<ChannelRecord> selectedOrActiveRecord() const;
+    void updateSidebarActionButtons();
     void updateFavoriteButton(bool isFavorite);
     void updateTimeDisplay(double posSec, double durSec);
 
@@ -98,6 +103,8 @@ private:
     QSplitter* splitter_ = nullptr;
     QWidget* sidebarWidget_ = nullptr;
     QComboBox* groupCombo_ = nullptr;
+    QPushButton* toggleSelectedFavBtn_ = nullptr;
+    QPushButton* clearHistoryBtn_ = nullptr;
     QListView* channelView_ = nullptr;
 
     QWidget* playerContainer_ = nullptr;

@@ -26,6 +26,7 @@ private slots:
         QVERIFY(data.lastChannelUrl.isEmpty());
         QCOMPARE(data.networkCacheMb, 16);
         QCOMPARE(data.resumeLastChannel, true);
+        QCOMPARE(data.enableHistory, true);
     }
 
     void testSaveAndLoadRoundTrip() {
@@ -44,6 +45,7 @@ private slots:
         input.lastChannelUrl = QStringLiteral("http://example.invalid/live/1.ts");
         input.networkCacheMb = 32;
         input.resumeLastChannel = false;
+        input.enableHistory = false;
 
         QString saveError;
         QVERIFY2(AppConfig::save(input, configPath, &saveError), qPrintable(saveError));
@@ -60,6 +62,7 @@ private slots:
         QCOMPARE(loaded.lastChannelUrl, input.lastChannelUrl);
         QCOMPARE(loaded.networkCacheMb, input.networkCacheMb);
         QCOMPARE(loaded.resumeLastChannel, false);
+        QCOMPARE(loaded.enableHistory, false);
     }
 
     void testCorruptJsonReturnsDefaultsAndSetsError() {

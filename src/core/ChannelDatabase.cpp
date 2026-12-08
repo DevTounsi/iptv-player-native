@@ -742,6 +742,37 @@ std::vector<ChannelRecord> ChannelDatabase::listHistory(int limit, QString* erro
     return results;
 }
 
+bool ChannelDatabase::removeFromHistory(const QString& url, QString* errorOut) {
+    if (errorOut) {
+        errorOut->clear();
+    }
+    if (!db_) {
+        if (errorOut) {
+            *errorOut = QStringLiteral("Database is not open");
+        }
+        return false;
+    }
+
+    StmtGuard guard;
+    const char* sql = "DELETE FROM history WHERE url = ?;";
+    if (sqlite3_prepare_v2(db_, sql, -1, &guard.stmt, nullptr) != SQLITE_OK) {
+        if (errorOut) {
+            *errorOut = lastSqliteError();
+        }
+        return false;
+    }
+
+    const QByteArray urlUtf8 = url.toUtf8();
+    sqlite3_bind_text(guard.stmt, 1, urlUtf8.constData(), urlUtf8.size(), SQLITE_TRANSIENT);
+    if (sqlite3_step(guard.stmt) != SQLITE_DONE) {
+        if (errorOut) {
+            *errorOut = lastSqliteError();
+        }
+        return false;
+    }
+    return true;
+}
+
 bool ChannelDatabase::clearHistory(QString* errorOut) {
     if (errorOut) {
         errorOut->clear();

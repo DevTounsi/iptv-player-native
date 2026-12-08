@@ -13,6 +13,7 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
+#include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -125,6 +126,8 @@ MainWindow::MainWindow(bool smokeTestMode, QWidget* parent)
 
     reloadGroups();
     channelModel_.refresh();
+    historyBtn_->setVisible(config_.enableHistory);
+    updateSidebarActionButtons();
 
     if (!dbErr.isEmpty() && statusLabel_) {
         statusLabel_->setText(dbErr);
@@ -274,6 +277,24 @@ void MainWindow::setupUi() {
     groupCombo_ = new QComboBox(sidebarWidget_);
     sideLayout->addWidget(groupCombo_);
 
+    auto* sideActions = new QWidget(sidebarWidget_);
+    auto* sideActionsLayout = new QHBoxLayout(sideActions);
+    sideActionsLayout->setContentsMargins(0, 0, 0, 0);
+    sideActionsLayout->setSpacing(6);
+
+    toggleSelectedFavBtn_ = new QPushButton(QStringLiteral("☆ Ajouter aux favoris"), sideActions);
+    toggleSelectedFavBtn_->setEnabled(false);
+    toggleSelectedFavBtn_->setFocusPolicy(Qt::NoFocus);
+    toggleSelectedFavBtn_->setToolTip(QStringLiteral("Ajouter ou retirer des favoris (Ctrl+D)"));
+
+    clearHistoryBtn_ = new QPushButton(QStringLiteral("Vider les récents"), sideActions);
+    clearHistoryBtn_->setVisible(false);
+    clearHistoryBtn_->setFocusPolicy(Qt::NoFocus);
+
+    sideActionsLayout->addWidget(toggleSelectedFavBtn_, 1);
+    sideActionsLayout->addWidget(clearHistoryBtn_);
+    sideLayout->addWidget(sideActions);
+
     channelView_ = new QListView(sidebarWidget_);
     channelView_->setModel(&channelModel_);
     channelView_->setUniformItemSizes(true);
@@ -388,6 +409,23 @@ void MainWindow::setupConnections() {
     connect(channelView_, &QListView::activated, this, &MainWindow::onChannelActivated);
     connect(channelView_, &QListView::customContextMenuRequested,
             this, &MainWindow::onChannelContextMenu);
+    if (channelView_->selectionModel()) {
+        connect(channelView_->selectionModel(), &QItemSelectionModel::currentChanged,
+                this, [this](const QModelIndex&, const QModelIndex&) {
+            updateSidebarActionButtons();
+        });
+    }
+    connect(&channelModel_, &QAbstractItemModel::modelReset,
+            this, &MainWindow::updateSidebarActionButtons);
+    connect(&channelModel_, &QAbstractItemModel::dataChanged,
+            this, [this](const QModelIndex&, const QModelIndex&, const QList<int>&) {
+        updateSidebarActionButtons();
+    });
+
+    connect(toggleSelectedFavBtn_, &QPushButton::clicked,
+            this, &MainWindow::onToggleSelectedFavorite);
+    connect(clearHistoryBtn_, &QPushButton::clicked,
+            this, &MainWindow::onClearHistory);
 
     connect(playPauseBtn_, &QPushButton::clicked, &mpv_, &MpvController::togglePause);
     connect(stopBtn_, &QPushButton::clicked, &mpv_, &MpvController::stop);
@@ -489,6 +527,9 @@ void MainWindow::setupShortcuts() {
             onToggleFullscreen();
         }
     });
+
+    auto* favShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+D")), this);
+    connect(favShortcut, &QShortcut::activated, this, &MainWindow::onToggleSelectedFavorite);
 }
 
 void MainWindow::applyDarkTheme() {
@@ -568,6 +609,7 @@ void MainWindow::applyFilters() {
     query.searchText = searchEdit_->text().trimmed();
     channelModel_.setHistoryMode(isHistory);
     channelModel_.setQuery(query);
+    updateSidebarActionButtons();
 }
 
 void MainWindow::onChannelActivated(const QModelIndex& index) {
@@ -596,33 +638,26 @@ void MainWindow::onChannelContextMenu(const QPoint& pos) {
     QAction* favAction = menu.addAction(
         rec.isFavorite ? QStringLiteral("Retirer des favoris")
                        : QStringLiteral("Ajouter aux favoris"));
+    QAction* removeRecentAction = nullptr;
     QAction* clearHistAction = nullptr;
     if (channelModel_.isHistoryMode()) {
         menu.addSeparator();
-        clearHistAction = menu.addAction(QStringLiteral("Vider l'historique"));
+        removeRecentAction = menu.addAction(QStringLiteral("Retirer des récents"));
+        clearHistAction = menu.addAction(QStringLiteral("Vider tous les récents"));
     }
 
     QAction* chosen = menu.exec(channelView_->viewport()->mapToGlobal(pos));
     if (chosen == playAction) {
         playRecord(rec);
     } else if (chosen == favAction) {
-        const bool nextFav = !rec.isFavorite;
-        if (db_.setFavorite(rec.entry.url, nextFav)) {
-            if (filterButtons_->checkedId() == FilterFavorites) {
-                reloadGroups();
-                channelModel_.refresh();
-            } else {
-                channelModel_.notifyFavoriteChanged(rec.entry.url, nextFav);
-            }
-            if (activeChannel_.has_value() && activeChannel_->entry.url == rec.entry.url) {
-                activeChannel_->isFavorite = nextFav;
-                updateFavoriteButton(nextFav);
-            }
+        toggleFavoriteForRecord(rec);
+    } else if (removeRecentAction && chosen == removeRecentAction) {
+        if (db_.removeFromHistory(rec.entry.url)) {
+            channelModel_.refresh();
+            updateSidebarActionButtons();
         }
     } else if (clearHistAction && chosen == clearHistAction) {
-        if (db_.clearHistory()) {
-            channelModel_.refresh();
-        }
+        onClearHistory();
     }
 }
 
@@ -630,16 +665,21 @@ void MainWindow::onToggleCurrentFavorite() {
     if (!activeChannel_.has_value()) {
         return;
     }
-    const bool nextFav = !activeChannel_->isFavorite;
-    if (db_.setFavorite(activeChannel_->entry.url, nextFav)) {
-        activeChannel_->isFavorite = nextFav;
-        updateFavoriteButton(nextFav);
-        if (filterButtons_->checkedId() == FilterFavorites) {
-            reloadGroups();
-            channelModel_.refresh();
-        } else {
-            channelModel_.notifyFavoriteChanged(activeChannel_->entry.url, nextFav);
-        }
+    toggleFavoriteForRecord(*activeChannel_);
+}
+
+void MainWindow::onToggleSelectedFavorite() {
+    const std::optional<ChannelRecord> target = selectedOrActiveRecord();
+    if (!target.has_value()) {
+        return;
+    }
+    toggleFavoriteForRecord(*target);
+}
+
+void MainWindow::onClearHistory() {
+    if (db_.clearHistory()) {
+        channelModel_.refresh();
+        updateSidebarActionButtons();
     }
 }
 
@@ -680,6 +720,10 @@ void MainWindow::onOpenSettingsDialog() {
         new QCheckBox(QStringLiteral("Reprendre la dernière chaîne au démarrage"), &dlg);
     resumeCheck->setChecked(config_.resumeLastChannel);
 
+    auto* historyCheck =
+        new QCheckBox(QStringLiteral("Activer l'historique (onglet Récents)"), &dlg);
+    historyCheck->setChecked(config_.enableHistory);
+
     auto* downloadCheck = new QCheckBox(QStringLiteral("Télécharger la playlist maintenant"), &dlg);
     downloadCheck->setChecked(channelModel_.rowCount() == 0);
 
@@ -689,6 +733,7 @@ void MainWindow::onOpenSettingsDialog() {
     form->addRow(QStringLiteral("Cache réseau :"), cacheSpin);
     layout->addLayout(form);
     layout->addWidget(resumeCheck);
+    layout->addWidget(historyCheck);
     layout->addWidget(downloadCheck);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
@@ -713,6 +758,14 @@ void MainWindow::onOpenSettingsDialog() {
         : uaCombo->currentText().trimmed();
     config_.networkCacheMb = cacheSpin->value();
     config_.resumeLastChannel = resumeCheck->isChecked();
+    config_.enableHistory = historyCheck->isChecked();
+
+    historyBtn_->setVisible(config_.enableHistory);
+    if (!config_.enableHistory && filterButtons_->checkedId() == FilterHistory) {
+        allBtn_->setChecked(true);
+        reloadGroups();
+        applyFilters();
+    }
 
     QString saveErr;
     if (!AppConfig::save(config_, AppConfig::defaultConfigPath(), &saveErr)) {
@@ -887,8 +940,57 @@ void MainWindow::playRecord(const ChannelRecord& record) {
     activeChannel_ = record;
     favBtn_->setEnabled(true);
     updateFavoriteButton(record.isFavorite);
-    db_.recordHistory(record.entry.url, record.entry.name, record.entry.group);
+    if (config_.enableHistory) {
+        db_.recordHistory(record.entry.url, record.entry.name, record.entry.group);
+    }
+    updateSidebarActionButtons();
     mpv_.playUrl(record.entry.url);
+}
+
+void MainWindow::toggleFavoriteForRecord(const ChannelRecord& record) {
+    const bool nextFav = !record.isFavorite;
+    if (!db_.setFavorite(record.entry.url, nextFav)) {
+        return;
+    }
+    if (activeChannel_.has_value() && activeChannel_->entry.url == record.entry.url) {
+        activeChannel_->isFavorite = nextFav;
+        updateFavoriteButton(nextFav);
+    }
+    if (filterButtons_->checkedId() == FilterFavorites) {
+        reloadGroups();
+        channelModel_.refresh();
+    } else {
+        channelModel_.notifyFavoriteChanged(record.entry.url, nextFav);
+    }
+    updateSidebarActionButtons();
+}
+
+std::optional<ChannelRecord> MainWindow::selectedOrActiveRecord() const {
+    const QModelIndex current = channelView_->currentIndex();
+    if (current.isValid()) {
+        const std::optional<ChannelRecord> rec = channelModel_.recordAt(current.row());
+        if (rec.has_value()) {
+            return rec;
+        }
+    }
+    return activeChannel_;
+}
+
+void MainWindow::updateSidebarActionButtons() {
+    const std::optional<ChannelRecord> target = selectedOrActiveRecord();
+    if (target.has_value()) {
+        toggleSelectedFavBtn_->setEnabled(true);
+        toggleSelectedFavBtn_->setText(
+            target->isFavorite ? QStringLiteral("★ Retirer des favoris")
+                               : QStringLiteral("☆ Ajouter aux favoris"));
+    } else {
+        toggleSelectedFavBtn_->setEnabled(false);
+        toggleSelectedFavBtn_->setText(QStringLiteral("☆ Ajouter aux favoris"));
+    }
+
+    const bool isHistory = channelModel_.isHistoryMode();
+    clearHistoryBtn_->setVisible(isHistory);
+    clearHistoryBtn_->setEnabled(isHistory && channelModel_.rowCount() > 0);
 }
 
 void MainWindow::zapRelative(int delta) {

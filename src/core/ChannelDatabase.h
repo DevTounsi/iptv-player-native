@@ -80,6 +80,7 @@ public:
                        int maxEntries = 100,
                        QString* errorOut = nullptr);
     std::vector<ChannelRecord> listHistory(int limit = 50, QString* errorOut = nullptr) const;
+    bool removeFromHistory(const QString& url, QString* errorOut = nullptr);
     bool clearHistory(QString* errorOut = nullptr);
 
 private:

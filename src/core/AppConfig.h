@@ -14,6 +14,7 @@ struct AppConfigData {
     QString lastChannelUrl;
     int networkCacheMb = 16;
     bool resumeLastChannel = true;
+    bool enableHistory = true;
 };
 
 /**
