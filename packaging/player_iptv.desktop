@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=IPTV Player
+Comment=Lecteur IPTV natif léger (Qt6 + libmpv + SQLite)
+Exec=player_iptv
+Terminal=false
+Categories=AudioVideo;Player;TV;

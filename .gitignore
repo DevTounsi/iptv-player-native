@@ -1,0 +1,8 @@
+build/
+build-linux/
+dist/
+*.db
+*.log
+config.json
+.vscode/
+*.user
