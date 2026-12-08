@@ -4,7 +4,7 @@ add_executable(test_smoke
 
 target_link_libraries(test_smoke PRIVATE
     Qt6::Test
-    SQLite3::SQLite3
+    ${IPTV_SQLITE3_TARGET}
     PkgConfig::MPV
 )
 

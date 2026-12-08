@@ -9,6 +9,11 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network OpenGL OpenGLWidgets Test)
 find_package(SQLite3 REQUIRED)
+if(TARGET SQLite3::SQLite3)
+    set(IPTV_SQLITE3_TARGET SQLite3::SQLite3)
+else()
+    set(IPTV_SQLITE3_TARGET SQLite::SQLite3)
+endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 
@@ -46,7 +51,7 @@ target_include_directories(iptv_core PUBLIC
 target_link_libraries(iptv_core PUBLIC
     Qt6::Core
     Qt6::Network
-    SQLite3::SQLite3
+    ${IPTV_SQLITE3_TARGET}
 )
 
 add_library(iptv_player STATIC
