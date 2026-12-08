@@ -124,6 +124,11 @@ AppConfigData AppConfig::load(const QString& path, QString* errorOut) {
         data.enableHistory =
             obj.value(QStringLiteral("enableHistory")).toBool(defaults.enableHistory);
     }
+    if (obj.contains(QStringLiteral("lowResourceMode")) &&
+        obj.value(QStringLiteral("lowResourceMode")).isBool()) {
+        data.lowResourceMode =
+            obj.value(QStringLiteral("lowResourceMode")).toBool(defaults.lowResourceMode);
+    }
 
     return data;
 }
@@ -154,6 +159,7 @@ bool AppConfig::save(const AppConfigData& data, const QString& path, QString* er
     obj.insert(QStringLiteral("networkCacheMb"), clampCacheMb(data.networkCacheMb));
     obj.insert(QStringLiteral("resumeLastChannel"), data.resumeLastChannel);
     obj.insert(QStringLiteral("enableHistory"), data.enableHistory);
+    obj.insert(QStringLiteral("lowResourceMode"), data.lowResourceMode);
 
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {

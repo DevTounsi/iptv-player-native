@@ -24,6 +24,7 @@ protected:
 
 private slots:
     void onMpvFrameReady();
+    void onFrameSwapped();
     void onContextAboutToBeDestroyed();
 
 private:

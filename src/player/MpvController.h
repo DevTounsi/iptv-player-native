@@ -35,10 +35,11 @@ struct TrackInfo {
  * @brief Initialization options for MpvController.
  */
 struct MpvOptions {
-    QString hwdec = QStringLiteral("auto-safe");
+    QString hwdec = QStringLiteral("auto-copy");
     QString userAgent = QStringLiteral("VLC/3.0.20 LibVLC/3.0.20");
     int networkCacheMb = 16;
     bool headlessNullOutput = false;
+    bool lowResourceMode = true;
     int maxReconnectAttempts = 3;
     int reconnectDelayMs = 1500;
 };

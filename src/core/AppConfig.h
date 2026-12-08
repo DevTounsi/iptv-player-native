@@ -7,7 +7,7 @@
  */
 struct AppConfigData {
     QString m3uUrl;
-    QString hwdec = QStringLiteral("auto-safe");
+    QString hwdec = QStringLiteral("auto-copy");
     QString userAgent = QStringLiteral("VLC/3.0.20 LibVLC/3.0.20");
     int volume = 80;
     bool muted = false;
@@ -15,6 +15,7 @@ struct AppConfigData {
     int networkCacheMb = 16;
     bool resumeLastChannel = true;
     bool enableHistory = true;
+    bool lowResourceMode = true;
 };
 
 /**

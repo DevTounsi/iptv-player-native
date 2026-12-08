@@ -19,7 +19,7 @@ private slots:
 
         QVERIFY(error.isEmpty());
         QVERIFY(data.m3uUrl.isEmpty());
-        QCOMPARE(data.hwdec, QStringLiteral("auto-safe"));
+        QCOMPARE(data.hwdec, QStringLiteral("auto-copy"));
         QCOMPARE(data.userAgent, QStringLiteral("VLC/3.0.20 LibVLC/3.0.20"));
         QCOMPARE(data.volume, 80);
         QCOMPARE(data.muted, false);
@@ -27,6 +27,7 @@ private slots:
         QCOMPARE(data.networkCacheMb, 16);
         QCOMPARE(data.resumeLastChannel, true);
         QCOMPARE(data.enableHistory, true);
+        QCOMPARE(data.lowResourceMode, true);
     }
 
     void testSaveAndLoadRoundTrip() {
@@ -46,6 +47,7 @@ private slots:
         input.networkCacheMb = 32;
         input.resumeLastChannel = false;
         input.enableHistory = false;
+        input.lowResourceMode = false;
 
         QString saveError;
         QVERIFY2(AppConfig::save(input, configPath, &saveError), qPrintable(saveError));
@@ -63,6 +65,7 @@ private slots:
         QCOMPARE(loaded.networkCacheMb, input.networkCacheMb);
         QCOMPARE(loaded.resumeLastChannel, false);
         QCOMPARE(loaded.enableHistory, false);
+        QCOMPARE(loaded.lowResourceMode, false);
     }
 
     void testCorruptJsonReturnsDefaultsAndSetsError() {
@@ -79,7 +82,7 @@ private slots:
         const AppConfigData data = AppConfig::load(corruptPath, &error);
 
         QVERIFY(!error.isEmpty());
-        QCOMPARE(data.hwdec, QStringLiteral("auto-safe"));
+        QCOMPARE(data.hwdec, QStringLiteral("auto-copy"));
         QCOMPARE(data.volume, 80);
         QCOMPARE(data.networkCacheMb, 16);
     }

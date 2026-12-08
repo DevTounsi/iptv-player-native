@@ -67,7 +67,7 @@ bool MpvController::initialize(const MpvOptions& options, QString* errorOut) {
     options_.networkCacheMb = std::clamp(options_.networkCacheMb, 4, 64);
 
     const QString hwdec =
-        options_.hwdec.isEmpty() ? QStringLiteral("auto-safe") : options_.hwdec;
+        options_.hwdec.isEmpty() ? QStringLiteral("auto-copy") : options_.hwdec;
     const QByteArray hwdecUtf8 = hwdec.toUtf8();
     const QString userAgent = options_.userAgent.trimmed().isEmpty()
         ? QStringLiteral("VLC/3.0.20 LibVLC/3.0.20")
@@ -90,6 +90,20 @@ bool MpvController::initialize(const MpvOptions& options, QString* errorOut) {
     ok = ok && setMpvOption(mpv_, "demuxer-max-back-bytes", maxBackBytesUtf8.constData(), errorOut);
     ok = ok && setMpvOption(mpv_, "network-timeout", "15", errorOut);
     ok = ok && setMpvOption(mpv_, "user-agent", uaUtf8.constData(), errorOut);
+
+    if (options_.lowResourceMode) {
+        ok = ok && setMpvOption(mpv_, "framedrop", "decoder+vo", errorOut);
+        ok = ok && setMpvOption(mpv_, "vd-lavc-fast", "yes", errorOut);
+        ok = ok && setMpvOption(mpv_, "vd-lavc-skiploopfilter", "nonref", errorOut);
+        ok = ok && setMpvOption(mpv_, "vd-lavc-threads", "0", errorOut);
+        if (!options_.headlessNullOutput) {
+            ok = ok && setMpvOption(mpv_, "scale", "bilinear", errorOut);
+            ok = ok && setMpvOption(mpv_, "cscale", "bilinear", errorOut);
+            ok = ok && setMpvOption(mpv_, "dscale", "bilinear", errorOut);
+            ok = ok && setMpvOption(mpv_, "dither-depth", "no", errorOut);
+            ok = ok && setMpvOption(mpv_, "deband", "no", errorOut);
+        }
+    }
 
     if (options_.headlessNullOutput) {
         ok = ok && setMpvOption(mpv_, "vo", "null", errorOut);

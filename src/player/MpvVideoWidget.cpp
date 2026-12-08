@@ -30,7 +30,9 @@ void onMpvRenderUpdate(void* ctx) {
 
 } // namespace
 
-MpvVideoWidget::MpvVideoWidget(QWidget* parent) : QOpenGLWidget(parent) {}
+MpvVideoWidget::MpvVideoWidget(QWidget* parent) : QOpenGLWidget(parent) {
+    connect(this, &QOpenGLWidget::frameSwapped, this, &MpvVideoWidget::onFrameSwapped);
+}
 
 MpvVideoWidget::~MpvVideoWidget() {
     detachController();
@@ -101,10 +103,12 @@ void MpvVideoWidget::paintGL() {
         0,
     };
     int flipY = 1;
+    int blockForTargetTime = 0;
 
     mpv_render_param params[] = {
         {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
         {MPV_RENDER_PARAM_FLIP_Y, &flipY},
+        {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &blockForTargetTime},
         {MPV_RENDER_PARAM_INVALID, nullptr},
     };
 
@@ -112,8 +116,18 @@ void MpvVideoWidget::paintGL() {
 }
 
 void MpvVideoWidget::onMpvFrameReady() {
-    if (renderCtx_) {
+    if (!renderCtx_) {
+        return;
+    }
+    const uint64_t flags = mpv_render_context_update(renderCtx_);
+    if (flags & MPV_RENDER_UPDATE_FRAME) {
         update();
+    }
+}
+
+void MpvVideoWidget::onFrameSwapped() {
+    if (renderCtx_) {
+        mpv_render_context_report_swap(renderCtx_);
     }
 }
 

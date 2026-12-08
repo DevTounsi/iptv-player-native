@@ -112,6 +112,7 @@ MainWindow::MainWindow(bool smokeTestMode, QWidget* parent)
     opts.userAgent = config_.userAgent;
     opts.networkCacheMb = config_.networkCacheMb;
     opts.headlessNullOutput = smokeTestMode_;
+    opts.lowResourceMode = config_.lowResourceMode;
 
     QString mpvErr;
     if (mpv_.initialize(opts, &mpvErr)) {
@@ -696,9 +697,10 @@ void MainWindow::onOpenSettingsDialog() {
 
     auto* hwdecCombo = new QComboBox(&dlg);
     hwdecCombo->setEditable(true);
-    hwdecCombo->addItems({QStringLiteral("auto-safe"),
-                          QStringLiteral("auto"),
+    hwdecCombo->addItems({QStringLiteral("auto-copy"),
+                          QStringLiteral("vaapi-copy"),
                           QStringLiteral("vaapi"),
+                          QStringLiteral("auto-safe"),
                           QStringLiteral("d3d11va"),
                           QStringLiteral("no")});
     hwdecCombo->setCurrentText(config_.hwdec);
@@ -716,6 +718,10 @@ void MainWindow::onOpenSettingsDialog() {
     cacheSpin->setSuffix(QStringLiteral(" Mo"));
     cacheSpin->setValue(config_.networkCacheMb);
 
+    auto* lowResourceCheck =
+        new QCheckBox(QStringLiteral("Mode PC léger (fluidité sport / faible CPU)"), &dlg);
+    lowResourceCheck->setChecked(config_.lowResourceMode);
+
     auto* resumeCheck =
         new QCheckBox(QStringLiteral("Reprendre la dernière chaîne au démarrage"), &dlg);
     resumeCheck->setChecked(config_.resumeLastChannel);
@@ -732,6 +738,7 @@ void MainWindow::onOpenSettingsDialog() {
     form->addRow(QStringLiteral("User-Agent :"), uaCombo);
     form->addRow(QStringLiteral("Cache réseau :"), cacheSpin);
     layout->addLayout(form);
+    layout->addWidget(lowResourceCheck);
     layout->addWidget(resumeCheck);
     layout->addWidget(historyCheck);
     layout->addWidget(downloadCheck);
@@ -748,15 +755,17 @@ void MainWindow::onOpenSettingsDialog() {
     const QString prevHwdec = config_.hwdec;
     const QString prevUa = config_.userAgent;
     const int prevCache = config_.networkCacheMb;
+    const bool prevLowRes = config_.lowResourceMode;
 
     config_.m3uUrl = urlEdit->text().trimmed();
     config_.hwdec = hwdecCombo->currentText().trimmed().isEmpty()
-        ? QStringLiteral("auto-safe")
+        ? QStringLiteral("auto-copy")
         : hwdecCombo->currentText().trimmed();
     config_.userAgent = uaCombo->currentText().trimmed().isEmpty()
         ? QStringLiteral("VLC/3.0.20 LibVLC/3.0.20")
         : uaCombo->currentText().trimmed();
     config_.networkCacheMb = cacheSpin->value();
+    config_.lowResourceMode = lowResourceCheck->isChecked();
     config_.resumeLastChannel = resumeCheck->isChecked();
     config_.enableHistory = historyCheck->isChecked();
 
@@ -774,7 +783,7 @@ void MainWindow::onOpenSettingsDialog() {
     }
 
     if ((config_.hwdec != prevHwdec || config_.userAgent != prevUa ||
-         config_.networkCacheMb != prevCache) &&
+         config_.networkCacheMb != prevCache || config_.lowResourceMode != prevLowRes) &&
         !smokeTestMode_) {
         videoWidget_->detachController();
         mpv_.shutdown();
@@ -782,6 +791,7 @@ void MainWindow::onOpenSettingsDialog() {
         opts.hwdec = config_.hwdec;
         opts.userAgent = config_.userAgent;
         opts.networkCacheMb = config_.networkCacheMb;
+        opts.lowResourceMode = config_.lowResourceMode;
         if (mpv_.initialize(opts)) {
             videoWidget_->attachController(&mpv_);
             mpv_.setVolume(config_.volume);
