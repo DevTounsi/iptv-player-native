@@ -35,6 +35,8 @@ add_library(iptv_core STATIC
     src/core/M3uParser.cpp
     src/core/PlaylistDownloader.h
     src/core/PlaylistDownloader.cpp
+    src/core/XtreamClient.h
+    src/core/XtreamClient.cpp
 )
 
 target_include_directories(iptv_core PUBLIC

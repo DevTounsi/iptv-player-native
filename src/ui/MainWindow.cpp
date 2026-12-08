@@ -145,6 +145,7 @@ MainWindow::MainWindow(bool smokeTestMode, QWidget* parent)
 
 MainWindow::~MainWindow() {
     downloader_.cancel();
+    xtreamClient_.cancel();
     if (videoWidget_) {
         videoWidget_->detachController();
     }
@@ -163,6 +164,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     }
 
     downloader_.cancel();
+    xtreamClient_.cancel();
     if (videoWidget_) {
         videoWidget_->detachController();
     }
@@ -455,6 +457,17 @@ void MainWindow::setupConnections() {
     });
     connect(&downloader_, &PlaylistDownloader::finished, this, &MainWindow::onDownloadFinished);
     connect(&downloader_, &PlaylistDownloader::failed, this, &MainWindow::onDownloadFailed);
+
+    connect(&xtreamClient_, &XtreamClient::statusMessage,
+            this, [this](const QString& msg) { statusLabel_->setText(msg); });
+    connect(&xtreamClient_, &XtreamClient::progress,
+            this, [this](qint64 step, qint64 totalSteps) {
+        downloadProgressBar_->setVisible(true);
+        downloadProgressBar_->setRange(0, static_cast<int>(totalSteps));
+        downloadProgressBar_->setValue(static_cast<int>(step));
+    });
+    connect(&xtreamClient_, &XtreamClient::finished, this, &MainWindow::onDownloadFinished);
+    connect(&xtreamClient_, &XtreamClient::failed, this, &MainWindow::onDownloadFailed);
 }
 
 void MainWindow::setupShortcuts() {
@@ -736,10 +749,15 @@ void MainWindow::onRefreshPlaylist() {
     if (downloader_.isRunning()) {
         downloader_.cancel();
     }
+    if (xtreamClient_.isRunning()) {
+        xtreamClient_.cancel();
+    }
 
     const QFileInfo dbInfo(ChannelDatabase::defaultDatabasePath());
     const QString destPath = dbInfo.dir().filePath(QStringLiteral("playlist.m3u"));
 
+    triedXtreamFallback_ = false;
+    pendingPlaylistPath_ = destPath;
     statusLabel_->setText(QStringLiteral("Téléchargement de la playlist..."));
     downloadProgressBar_->setRange(0, 0);
     downloadProgressBar_->setVisible(true);
@@ -773,6 +791,22 @@ void MainWindow::onDownloadFinished(const QString& savedPath) {
 }
 
 void MainWindow::onDownloadFailed(const QString& errorMessage) {
+    if (!triedXtreamFallback_) {
+        const std::optional<XtreamCredentials> creds =
+            XtreamClient::extractFromM3uUrl(QUrl(config_.m3uUrl));
+        if (creds.has_value() && !pendingPlaylistPath_.isEmpty()) {
+            triedXtreamFallback_ = true;
+            statusLabel_->setText(
+                QStringLiteral("get.php refusé — bascule automatique sur l'API Xtream..."));
+            downloadProgressBar_->setVisible(true);
+            downloadProgressBar_->setRange(0, 4);
+            downloadProgressBar_->setValue(0);
+            refreshBtn_->setEnabled(false);
+            xtreamClient_.fetchToM3uFile(*creds, pendingPlaylistPath_, 30000, config_.userAgent);
+            return;
+        }
+    }
+
     downloadProgressBar_->setVisible(false);
     refreshBtn_->setEnabled(true);
     statusLabel_->setText(errorMessage);

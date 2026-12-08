@@ -3,6 +3,7 @@
 #include "core/AppConfig.h"
 #include "core/ChannelDatabase.h"
 #include "core/PlaylistDownloader.h"
+#include "core/XtreamClient.h"
 #include "player/MpvController.h"
 #include "ui/ChannelListModel.h"
 #include "ui/LogoCache.h"
@@ -73,9 +74,12 @@ private:
     AppConfigData config_;
     ChannelDatabase db_;
     PlaylistDownloader downloader_;
+    XtreamClient xtreamClient_;
     MpvController mpv_;
     LogoCache logoCache_;
     ChannelListModel channelModel_;
+    QString pendingPlaylistPath_;
+    bool triedXtreamFallback_ = false;
 
     QWidget* topBar_ = nullptr;
     QButtonGroup* filterButtons_ = nullptr;

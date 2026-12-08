@@ -112,3 +112,15 @@ target_link_libraries(test_session_persistence PRIVATE
 )
 
 add_test(NAME test_session_persistence COMMAND test_session_persistence)
+
+add_executable(test_xtream_client
+    test_xtream_client.cpp
+)
+
+target_link_libraries(test_xtream_client PRIVATE
+    iptv_core
+    Qt6::Test
+    Qt6::Network
+)
+
+add_test(NAME test_xtream_client COMMAND test_xtream_client)
