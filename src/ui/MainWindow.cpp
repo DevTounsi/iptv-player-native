@@ -20,6 +20,7 @@
 #include <QListView>
 #include <QMenu>
 #include <QMessageBox>
+#include <QProcess>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QShortcut>
@@ -352,6 +353,11 @@ void MainWindow::setupUi() {
     fullscreenBtn_ = new QPushButton(QStringLiteral("Plein écran"), controlsBar_);
     fullscreenBtn_->setFocusPolicy(Qt::NoFocus);
 
+    externalMpvBtn_ = new QPushButton(QStringLiteral("mpv externe"), controlsBar_);
+    externalMpvBtn_->setFocusPolicy(Qt::NoFocus);
+    externalMpvBtn_->setEnabled(false);
+    externalMpvBtn_->setToolTip(QStringLiteral("Ouvrir le flux dans mpv natif (fluidité maximale)"));
+
     ctrlLayout->addWidget(playPauseBtn_);
     ctrlLayout->addWidget(stopBtn_);
     ctrlLayout->addWidget(favBtn_);
@@ -363,6 +369,7 @@ void MainWindow::setupUi() {
     ctrlLayout->addWidget(audioCombo_);
     ctrlLayout->addWidget(subtitleCombo_);
     ctrlLayout->addWidget(fullscreenBtn_);
+    ctrlLayout->addWidget(externalMpvBtn_);
     playerLayout->addWidget(controlsBar_);
 
     splitter_->addWidget(sidebarWidget_);
@@ -471,6 +478,7 @@ void MainWindow::setupConnections() {
     });
 
     connect(fullscreenBtn_, &QPushButton::clicked, this, &MainWindow::onToggleFullscreen);
+    connect(externalMpvBtn_, &QPushButton::clicked, this, &MainWindow::onOpenExternalMpv);
 
     connect(&mpv_, &MpvController::stateChanged, this, &MainWindow::onPlaybackStateChanged);
     connect(&mpv_, &MpvController::tracksChanged, this, &MainWindow::onTracksChanged);
@@ -946,9 +954,33 @@ void MainWindow::onToggleSidebar(bool visible) {
     }
 }
 
+void MainWindow::onOpenExternalMpv() {
+    if (!activeChannel_.has_value()) {
+        return;
+    }
+    const ChannelRecord rec = *activeChannel_;
+    mpv_.stop();
+
+    const QStringList args = {
+        QStringLiteral("--hwdec=auto"),
+        QStringLiteral("--framedrop=vo"),
+        QStringLiteral("--force-window=immediate"),
+        QStringLiteral("--user-agent=%1").arg(config_.userAgent),
+        QStringLiteral("--title=%1").arg(rec.entry.name),
+        rec.entry.url,
+    };
+    if (!QProcess::startDetached(QStringLiteral("mpv"), args)) {
+        statusLabel_->setText(
+            QStringLiteral("Lecteur mpv introuvable (installez-le avec: sudo apt install mpv)"));
+    } else {
+        statusLabel_->setText(QStringLiteral("Lecture dans mpv externe — %1").arg(rec.entry.name));
+    }
+}
+
 void MainWindow::playRecord(const ChannelRecord& record) {
     activeChannel_ = record;
     favBtn_->setEnabled(true);
+    externalMpvBtn_->setEnabled(true);
     updateFavoriteButton(record.isFavorite);
     if (config_.enableHistory) {
         db_.recordHistory(record.entry.url, record.entry.name, record.entry.group);

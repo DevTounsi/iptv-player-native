@@ -60,6 +60,7 @@ private slots:
     void onTracksChanged(const std::vector<TrackInfo>& tracks);
     void onToggleFullscreen();
     void onToggleSidebar(bool visible);
+    void onOpenExternalMpv();
 
 private:
     void setupUi();
@@ -120,6 +121,7 @@ private:
     QComboBox* audioCombo_ = nullptr;
     QComboBox* subtitleCombo_ = nullptr;
     QPushButton* fullscreenBtn_ = nullptr;
+    QPushButton* externalMpvBtn_ = nullptr;
 
     QLabel* statusLabel_ = nullptr;
     QLabel* hwdecLabel_ = nullptr;

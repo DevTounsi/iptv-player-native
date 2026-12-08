@@ -2,6 +2,7 @@
 #include "player/MpvController.h"
 
 #include <QByteArray>
+#include <QGuiApplication>
 #include <QMetaObject>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace {
 
@@ -147,13 +149,21 @@ void MpvVideoWidget::initRenderContext() {
         nullptr,
     };
 
-    mpv_render_param params[] = {
-        {MPV_RENDER_PARAM_API_TYPE, const_cast<char*>(MPV_RENDER_API_TYPE_OPENGL)},
-        {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &glInitParams},
-        {MPV_RENDER_PARAM_INVALID, nullptr},
-    };
+    std::vector<mpv_render_param> params;
+    params.push_back({MPV_RENDER_PARAM_API_TYPE, const_cast<char*>(MPV_RENDER_API_TYPE_OPENGL)});
+    params.push_back({MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &glInitParams});
 
-    const int rc = mpv_render_context_create(&renderCtx_, controller_->handle(), params);
+#if defined(Q_OS_LINUX) && QT_CONFIG(xcb)
+    if (auto* x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>()) {
+        if (void* display = x11->display()) {
+            params.push_back({MPV_RENDER_PARAM_X11_DISPLAY, display});
+        }
+    }
+#endif
+
+    params.push_back({MPV_RENDER_PARAM_INVALID, nullptr});
+
+    const int rc = mpv_render_context_create(&renderCtx_, controller_->handle(), params.data());
     if (rc < 0) {
         renderCtx_ = nullptr;
         return;
